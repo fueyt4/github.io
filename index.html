@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人小论坛</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft Yahei", sans-serif;
+        }
+        body {
+            background-color: #f4f7fa;
+            padding: 20px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        header {
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        header h1 {
+            font-size: 24px;
+        }
+        .box {
+            background: #fff;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px #00000015;
+            margin-bottom: 20px;
+        }
+        .form-item {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 6px;
+            color: #333;
+            font-weight: 500;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+        textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+        button {
+            padding: 10px 22px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+        .btn-submit {
+            background-color: #3498db;
+            color: #fff;
+        }
+        .btn-clear {
+            background-color: #e74c3c;
+            color: #fff;
+            margin-left:10px;
+        }
+        .post-item {
+            border-bottom: 1px solid #eee;
+            padding:15px 0;
+        }
+        .post-item:last-child {
+            border-bottom: none;
+        }
+        .post-name {
+            color:#2c3e50;
+            font-weight:bold;
+            font-size:16px;
+        }
+        .post-time {
+            color:#888;
+            font-size:13px;
+            margin:4px 0 8px;
+        }
+        .post-content {
+            color:#444;
+            line-height:1.6;
+        }
+        .tip-empty {
+            text-align:center;
+            color:#999;
+            padding:30px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🌐 个人小论坛</h1>
+        <p style="margin-top:8px;opacity:0.8;">欢迎在这里发帖交流</p>
+    </header>
+
+    <!-- 发帖区域 -->
+    <div class="box">
+        <h3>发布新帖子</h3>
+        <div class="form-item">
+            <label>昵称</label>
+            <input type="text" id="username" placeholder="输入你的昵称">
+        </div>
+        <div class="form-item">
+            <label>帖子内容</label>
+            <textarea id="content" placeholder="写下你想说的话..."></textarea>
+        </div>
+        <button class="btn-submit" onclick="addPost()">发布帖子</button>
+        <button class="btn-clear" onclick="clearAllPost()">清空全部</button>
+    </div>
+
+    <!-- 帖子列表 -->
+    <div class="box">
+        <h3>帖子列表</h3>
+        <div id="postList">
+            <div class="tip-empty">还没有帖子，快来抢沙发吧！</div>
+        </div>
+    </div>
+
+    <script>
+        // 帖子数组
+        let postList = [];
+        const postDom = document.getElementById('postList');
+
+        // 渲染帖子
+        function renderPosts() {
+            if(postList.length === 0){
+                postDom.innerHTML = `<div class="tip-empty">还没有帖子，快来抢沙发吧！</div>`;
+                return;
+            }
+            let html = '';
+            postList.forEach(item=>{
+                html += `
+                    <div class="post-item">
+                        <div class="post-name">${item.name}</div>
+                        <div class="post-time">${item.time}</div>
+                        <div class="post-content">${item.content}</div>
+                    </div>
+                `
+            })
+            postDom.innerHTML = html;
+        }
+
+        // 添加帖子
+        function addPost(){
+            const name = document.getElementById('username').value.trim();
+            const content = document.getElementById('content').value.trim();
+            if(!name || !content){
+                alert('昵称和内容不能为空！');
+                return;
+            }
+            const now = new Date();
+            const timeStr = now.toLocaleString();
+            postList.unshift({
+                name,
+                content,
+                time: timeStr
+            })
+            renderPosts();
+            // 清空输入框
+            document.getElementById('username').value = '';
+            document.getElementById('content').value = '';
+        }
+
+        // 清空所有帖子
+        function clearAllPost(){
+            if(confirm("确定清空所有帖子？")){
+                postList = [];
+                renderPosts();
+            }
+        }
+    </script>
+</body>
+</html>
