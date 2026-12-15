@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>个人小论坛</title>
+<style>
+    :root{
+        --bg:#f4f7fa; --card:#fff; --text:#333; --sub:#888; --line:#eee;
+        --primary:#3498db; --danger:#e74c3c; --input:#fff; --border:#ddd;
+    }
+    body.dark{
+        --bg:#161a1f; --card:#21262d; --text:#e6e6e6; --sub:#8b949e; --line:#30363d;
+        --primary:#58a6ff; --danger:#f85149; --input:#0d1117; --border:#30363d;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft Yahei",sans-serif;}
+    body{background:var(--bg);color:var(--text);padding:20px;max-width:900px;margin:0 auto;transition:.25s;}
+    header{background:#2c3e50;color:#fff;padding:20px;border-radius:10px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;}
+    body.dark header{background:#0d1117;border:1px solid var(--line);}
+    header h1{font-size:22px;}
+    header p{margin-top:6px;font-size:13px;opacity:.75;}
+    .theme-btn{background:rgba(255,255,255,.15);color:#fff;border:none;border-radius:8px;padding:8px 14px;cursor:pointer;font-size:14px;}
+    .box{background:var(--card);padding:20px;border-radius:10px;box-shadow:0 2px 8px #00000015;margin-bottom:20px;}
+    .form-item{margin-bottom:15px;}
+    label{display:block;margin-bottom:6px;font-weight:500;font-size:14px;}
+    input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;font-size:15px;background:var(--input);color:var(--text);}
+    textarea{min-height:110px;resize:vertical;}
+    button{border:none;border-radius:6px;cursor:pointer;font-size:14px;}
+    .btn-submit{background:var(--primary);color:#fff;padding:10px 22px;}
+    .btn-clear{background:var(--danger);color:#fff;padding:10px 22px;margin-left:10px;}
+    .avatars{display:flex;gap:8px;flex-wrap:wrap;}
+    .avatars span{width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:22px;border-radius:50%;background:var(--bg);cursor:pointer;border:2px solid transparent;}
+    .avatars span.on{border-color:var(--primary);}
+    .post-item{border-bottom:1px solid var(--line);padding:15px 0;}
+    .post-item:last-child{border-bottom:none;}
+    .post-head{display:flex;align-items:center;gap:10px;}
+    .avatar{width:36px;height:36px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+    .avatar.small{width:26px;height:26px;font-size:15px;}
+    .post-name{font-weight:bold;font-size:15px;}
+    .post-time{color:var(--sub);font-size:12px;margin-top:2px;}
+    .btn-del{margin-left:auto;background:transparent;color:var(--sub);font-size:13px;padding:4px 8px;}
+    .btn-del:hover{color:var(--danger);}
+    .post-content{line-height:1.7;margin:10px 0 0 46px;white-space:pre-wrap;word-break:break-word;}
+    .comments{margin:10px 0 0 46px;border-left:2px solid var(--line);padding-left:12px;}
+    .comment-item{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14px;flex-wrap:wrap;}
+    .cname{font-weight:bold;font-size:13px;}
+    .ctime{color:var(--sub);font-size:12px;}
+    .btn-del-c{background:transparent;color:var(--sub);padding:0 4px;font-size:15px;}
+    .btn-del-c:hover{color:var(--danger);}
+    .comment-form{display:flex;gap:8px;margin-top:8px;}
+    .comment-form input{flex:1;padding:7px 10px;font-size:14px;}
+    .comment-form button{background:var(--primary);color:#fff;padding:7px 14px;}
+    .tip-empty{text-align:center;color:var(--sub);padding:30px;}
+</style>
+</head>
+<body>
+    <header>
+        <div>
+            <h1>🌐 个人小论坛</h1>
+            <p>欢迎在这里发帖交流</p >
+        </div>
+        <button class="theme-btn" onclick="toggleTheme()" id="themeBtn">🌙 夜间</button>
+    </header>
+
+    <div class="box">
+        <h3 style="margin-bottom:15px;">发布新帖子</h3>
+        <div class="form-item">
+            <label>选择头像</label>
+            <div class="avatars" id="avatarBox"></div>
+        </div>
+        <div class="form-item">
+            <label>昵称</label>
+            <input type="text" id="username" placeholder="输入你的昵称">
+        </div>
+        <div class="form-item">
+            <label>帖子内容</label>
+            <textarea id="content" placeholder="写下你想说的话..."></textarea>
+        </div>
+        <button class="btn-submit" onclick="addPost()">发布帖子</button>
+        <button class="btn-clear" onclick="clearAll()">清空全部</button>
+    </div>
+
+    <div class="box">
+        <h3 style="margin-bottom:10px;">帖子列表</h3>
+        <div id="postList"></div>
+    </div>
+
+<script>
+const KEY = 'forum_posts_v2';
+const THEME = 'forum_theme';
+const AVATARS = ['😀','🐱','🐶','🦊','🐼','🐸','🦄','👽','🤖','😎'];
+let avatar = AVATARS[0];
+let posts = [];
+try { posts = JSON.parse(localStorage.getItem(KEY)) || []; } catch(e) { posts = []; }
+
+function save(){ localStorage.setItem(KEY, JSON.stringify(posts)); }
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+function relTime(ts){
+    const d = Date.now() - ts;
+    if(d < 60000) return '刚刚';
+    if(d < 3600000) return Math.floor(d/60000) + '分钟前';
+    if(d < 86400000) return Math.floor(d/3600000) + '小时前';
+    if(d < 604800000) return Math.floor(d/86400000) + '天前';
+    const t = new Date(ts);
+    return (t.getMonth()+1) + '月' + t.getDate() + '日';
+}
+
+/* 头像选择 */
+const avatarBox = document.getElementById('avatarBox');
+avatarBox.innerHTML = AVATARS.map((a,i)=>`<span data-a="${a}" class="${i===0?'on':''}">${a}</span>`).join('');
+avatarBox.addEventListener('click', e=>{
+    const el = e.target.closest('span[data-a]');
+    if(!el) return;
+    avatar = el.dataset.a;
+    [...avatarBox.children].forEach(c=>c.classList.toggle('on', c===el));
+});
+
+/* 渲染 */
+function render(){
+    const box = document.getElementById('postList');
+    if(posts.length === 0){
+        box.innerHTML = '<div class="tip-empty">还没有帖子，快来抢沙发吧！</div>';
+        return;
+    }
+    box.innerHTML = posts.map(p=>`
+        <div class="post-item">
+            <div class="post-head">
+                <span class="avatar">${p.avatar||'😀'}</span>
+                <div>
+                    <div class="post-name">${esc(p.name)}</div>
+                    <div class="post-time">${relTime(p.time)}</div>
+                </div>
+                <button class="btn-del" data-del="${p.id}">删除</button>
+            </div>
+            <div class="post-content">${esc(p.content)}</div>
+            <div class="comments">
+                ${(p.comments||[]).map(c=>`
+                    <div class="comment-item">
+                        <span class="avatar small">${c.avatar||'😀'}</span>
+                        <span class="cname">${esc(c.name)}</span>
+                        <span>${esc(c.content)}</span>
+                        <span class="ctime">${relTime(c.time)}</span>
+                        <button class="btn-del-c" data-del
